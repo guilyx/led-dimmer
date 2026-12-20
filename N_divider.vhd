@@ -1,64 +1,47 @@
 ----------------------------------------------------------------------------------
--- Company: 
--- Engineer: 
--- 
--- Create Date: 06.12.2018 13:14:02
--- Design Name: 
--- Module Name: N_divider - Behavioral
--- Project Name: 
--- Target Devices: 
--- Tool Versions: 
--- Description: 
--- 
--- Dependencies: 
--- 
--- Revision:
--- Revision 0.01 - File Created
--- Additional Comments:
--- 
+-- N_divider: divide clk by N.
+--   tick    : one clk cycle high every N cycles -> use it as a clock ENABLE.
+--   clk_div : registered square wave with period N cycles (50 % duty when N
+--             is even). Fine to drive an LED or a pin; do NOT use it as the
+--             clock of other flip-flops (that creates a new clock domain).
+-- Create Date: 06.12.2018. Refreshed 2026: the 2018 version counted 0..N
+-- (period N+1) and decoded clk_div combinationally from the count.
 ----------------------------------------------------------------------------------
-
-
 library IEEE;
 use IEEE.STD_LOGIC_1164.ALL;
 
--- Uncomment the following library declaration if using
--- arithmetic functions with Signed or Unsigned values
---use IEEE.NUMERIC_STD.ALL;
-
--- Uncomment the following library declaration if instantiating
--- any Xilinx leaf cells in this code.
---library UNISIM;
---use UNISIM.VComponents.all;
-
-entity N_divider is 
-    generic ( N: integer := 7);
+entity N_divider is
+    generic ( N : integer range 2 to integer'high := 8 );
     Port (
-           RAZ : in STD_LOGIC;
-           clk : in STD_LOGIC;
+           RAZ     : in  STD_LOGIC;   -- asynchronous reset, active high
+           clk     : in  STD_LOGIC;
+           tick    : out STD_LOGIC;
            clk_div : out STD_LOGIC);
 end N_divider;
 
 architecture Behavioral of N_divider is
-
-signal count : integer range 0 to N;
-
+    signal count : integer range 0 to N - 1;
 begin
-process(CLK, RAZ)
-begin
-if (RAZ = '1') then         -- reset asynchrone
-     count <= 0;
-else if (CLK'event and CLK = '1') then     -- rising_edg(H)    
-        if (count < N) then
-            count <= count +1;
-            else 
-            count <= 0;       -- incrementation
+    process(clk, RAZ)
+    begin
+        if RAZ = '1' then
+            count   <= 0;
+            tick    <= '0';
+            clk_div <= '0';
+        elsif rising_edge(clk) then
+            tick <= '0';
+            if count = N - 1 then
+                count <= 0;
+                tick  <= '1';
+            else
+                count <= count + 1;
+            end if;
+            -- Registered, so no glitches: low for N/2 cycles, high for the rest.
+            if count = N - 1 or count < N / 2 - 1 then
+                clk_div <= '0';
+            else
+                clk_div <= '1';
+            end if;
         end if;
- 
-    end if;    
- end if;
-end process;
-
-clk_div <= '0' when (count < N/2 ) else '1';
-
+    end process;
 end Behavioral;
