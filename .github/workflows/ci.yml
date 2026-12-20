@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  ghdl:
+    name: GHDL (VHDL-${{ matrix.std }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        std: ["93", "08"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GHDL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ghdl
+          ghdl --version
+      - name: Analyse every source and run every testbench
+        run: sim/run.sh --std=${{ matrix.std }}
+
+  waveform:
+    name: Waveform PNG
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GHDL and matplotlib
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ghdl python3-matplotlib
+      - name: Simulate with a VCD dump and render it
+        run: |
+          TBS=gradateur_tb sim/run.sh --waves
+          python3 tools/vcd2png.py build/gradateur_tb.vcd build/gradateur_tb.png \
+            --signals "~modulants+refrn,mli,refrn" --labels "carrier + refrn,MLI (PWM),refrn" \
+            --start 78 --end 92 --unit us --title "gradateur_tb (GHDL)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: waveform
+          path: build/gradateur_tb.png

@@ -10,6 +10,10 @@ set_property PACKAGE_PIN Y9 [get_ports clk]
 set_property PACKAGE_PIN M15 [get_ports decompt]
 set_property PACKAGE_PIN F22 [get_ports reset]
 
+# Y9 is the ZedBoard's 100 MHz oscillator (GCLK). Without create_clock the
+# timing analyser has no target and reports every path as unconstrained.
+create_clock -period 10.000 -name clk [get_ports clk]
+
 
 # Note that the bank voltage for IO Bank 33 is fixed to 3.3V on ZedBoard. 
 set_property IOSTANDARD LVCMOS33 [get_ports -of_objects [get_iobanks 33]];
